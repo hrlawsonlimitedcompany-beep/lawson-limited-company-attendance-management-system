@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lawson Ltd — Attendance Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #fff;
+      --panel: #f9fafb;
+      --muted: #6b7280;
+      --accent: #2e8b57;
+      --good: #28a745;
+      --warn: #f0ad4e;
+      --bad: #d9534f;
+    }
+    body {
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: #111;
+      margin: 0;
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .title {
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-report {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-toggle {
+      background: #e5e7eb;
+      color: #111;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-header:hover {
+      background: #f1f5f9;
+    }
+    .dept-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .arrow {
+      transition: transform 0.25s ease;
+    }
+    .card.open .arrow {
+      transform: rotate(90deg);
+    }
+    .card-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+    .card.open .card-content {
+      max-height: 1000px;
+    }
+    .emp-list {
+      padding: 0 14px 10px;
+    }
+    .emp {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dashed rgba(0, 0, 0, 0.05);
+      padding: 6px 0;
+      font-size: 13px;
+    }
+    .progress {
+      height: 6px;
+      width: 120px;
+      background: #eee;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-left: 6px;
+    }
+    .progress i {
+      display: block;
+      height: 100%;
+    }
+    .summary {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 0 14px 10px;
+    }
+    @media print {
+      .controls {
+        display: none;
+      }
+      .card {
+        box-shadow: none;
+      }
+      .card-content {
+        max-height: none !important;
+      }
+      .dept-actions {
+        display: none;
+      }
+    }
+
+    /* Responsive Design for Dashboard */
+    @media (max-width: 767px) {
+      .wrap {
+        padding: 12px;
+      }
+
+      header {
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+      }
+
+      .title {
+        font-size: 16px;
+      }
+
+      .meta {
+        font-size: 12px;
+      }
+
+      .controls {
+        flex-direction: column;
+        gap: 6px;
+        width: 100%;
+      }
+
+      button {
+        width: 100%;
+        padding: 10px 12px;
+        font-size: 14px;
+      }
+
+      .card {
+        margin-bottom: 8px;
+      }
+
+      .card-header {
+        padding: 8px 12px;
+        font-size: 14px;
+      }
+
+      .dept-actions {
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-end;
+      }
+
+      .arrow {
+        font-size: 14px;
+      }
+
+      .card-content {
+        padding: 0 12px 8px;
+      }
+
+      .emp-list {
+        padding: 0 12px 8px;
+      }
+
+      .emp {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding: 4px 0;
+        font-size: 12px;
+      }
+
+      .progress {
+        width: 100px;
+        height: 5px;
+      }
+
+      .summary {
+        padding: 0 12px 8px;
+        font-size: 12px;
+      }
+    }
+
+    @media (min-width: 768px) and (max-width: 1023px) {
+      .wrap {
+        padding: 18px;
+      }
+
+      .card {
+        margin-bottom: 10px;
+      }
+
+      .card-header {
+        padding: 12px 16px;
+      }
+
+      .emp {
+        font-size: 14px;
+      }
+
+      .progress {
+        width: 140px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="title">LAWSON LIMITED COMPANY — Attendance Summary</div>
+        <div id="monthLabel" class="meta"></div>
+      </div>
+      <div class="controls">
+        <button class="btn-toggle" id="backHome" title="Return to attendance page">⬅️ Back to Attendance</button>
+        <button class="btn-toggle" id="toggleAllBtn">Expand All</button>
+      </div>
+    </header>
+
+    <main id="cards"></main>
+  </div>
+
+  <script>
+  (function(){
+    const departments = [
+      "Administration","Security","General Supervisors and Technicians","Drivers","Packaging 1", "Packaging 2", "Packaging 3", "Sales",
+      "Blowing 1", "Blowing 2", "Blowing 3",
+      "Blending and Alcohol 1", "Blending and Alcohol 2", "Medicine","Filling Line 1","Filling Line 2","Filling Line 3",
+      "Kitchen", "Concentrate", "Sanitation","Technicians"
+    ];
+
+    // Default employees per department (exactly as provided)
+    const departmentEmployees = {
+      "Administration":["Oteng Princilla","Adinu Mary","Owusu-Ansah Edmund","Opoku Clinton","Asare Godfred","Baah Acheamfour Prince Snr.",
+      "Ahmed Ibrahim Sheikh","Brown Rebecca","Ahenkan Anthony Akowuah","Osei-Bonsu Francis","Anarfi Michael","Owusu Prince Junior","Opoku Awuah Emmanuel Shane","Agyapong Abigail"],
+      "Packaging 1": ["Mensah Mary(S)","Opoku Elizabeth(A.S)","Frimpong Clement(A.S)","Aggrey Victoria","Azundem Ruth","Amankwah Mavis","Odubanjo Praise","Oppong Janet","Manu Sandra","Asare Benedicta","Adomah Felicia","Adusei Serwaa Regina","Aha Josephine","Nyameye Arthur Lily","Antwi Stephen","Mensah Godfred","Serwaa Abrokwaa Evelyn","Badu Yeboah Michael","Asiamah Mintah Derrick","Coffie Love","Owusu Naomi","Akwasi Gyamfi Ransford","Dede Lartey Elizabeth","Yeboah Matilda","Dwumfour Kelvin",
+      "Anokyewaa Maud","Coffie Leticia","Asare Rosemond","Peprah Aseiduwaah Margaret","Frimpong Mavis","Ansere Christiana","Pokuaa Dorothy","Baffoah Ernestina","Frimpong Owusu Prince","Obiri Yeboah Gregory","Kelvin Okyere","Kelvin Asamoah","Asamoah Millicent Jnr","Adu-Gyamfi Ebenezer","Eli Sakah Isaiah","Seidu Yasmine","Asamoah Tony Boateng","Appiah Gilbert","Antwi Boasiako Dickson","Mensah Kwaku Francis","Owusu Adu Denzel"],
+      "Packaging 2": ["Adams Nyanor Fati(S)","Adu Benjamin(A.S)","Ama Achiaa(A.S)","Amofa Eric De-graft","Antwi Gyau Elijah","Antwi Thomas","Brenyah Augustine","Nyame Isaac","Ofori Peter","Kyei Darko Isaac","Yeboah Gilbert","Darko Amoah Sharlotte","Aidoo Emmanuella","Adusei Lydia","Adu Boahen Augustina","Anarfi Angela","Agyei Juliet","Bonsu Mary","Forson Jessica","Foriwaa Juliet","Kwarteng Janet","Oforiwaa Gifty","Owusu Ataa Joana","Pokuaa Portia","Yenbon Gloria","Forkuo Constance","Opoku Elizabeth","Nyarko Faustina","Twumwaa Margaret","Owusu Obeng Benjamin","Opoku Jeffery",
+        "Asare Frederick","Frimpong Michael","Amankwaa Benedicta","Fosua Theresa","Boakye Vivian","Serwaa Juliet","Boateng Frank Owusu","Oppong Boakye Francis","Ansah Emmanuel","Boateng Michael","Mensah Christian","Afrifa Ebenezer","Pokuaah Sarah"],
+      "Packaging 3": ["Ware Ophelia(S)","Mohammed Rashida(A.S)","Owusu Kwabena Agyapong(A.S)","Abanga Portia","Agyemang Esther","Fosuaa Alice","Adu Gyamfi Eva","Ampomaa Rita","Bemah Esther","Boakye Philipa","Kyei Baffour Beatrice","Donkor Ruth","Sore Dorothy","Kossoh Portia","Frimpong Grace","Asumadu Hannah","Issahaku Damigu","Appentichaab Millicent","Osei Dufie Constance","Twumasi Hagar","Frimpomaa Comfort","Antwiwaa Deborah","Karim Marusha","Antwi Alex","Enock Kusi","Adu Asamoah Samuel","Owusu Amankwah Michael","Kwaah Justice","Sarpong Richard","Ampomaa Bridget","Dadzie John Owura Agyekum",
+        "Anima Rebecca","Afriyie Harriet","Addy Genevieve","Addai Syntyche","Achiaa Comfort","Owusu Rosemary","Addo Augustina","Agyare Gloria","Amankwah Sandra","Addai-Wusu Albert","Adom Francis","Gyamfi Effah Desmond","Mensah Adu Joseph","Oduro Francis","Abubakari Hadi Zibo","Arhin Daniel","Boateng Moses","Oppong Peter","Nsiah Douglas"],
+      "Sales": ["Peprah Kwasi(S)","Ohene Sammy Joseph","Anim Mante Emmanuel","Asare Michael Yeboah","Ofori Opoku Elvis","Manu Bright","Karikari Daniel Gyimah","Peprah Ernest","Brown Justice Henry","Adjei Bampo Gideon","Sam John Kwame","Tsoekem Zida","Sarpong Stephen","Owusu Mensah Brampah","Amofa Ernest Peprah"],
+      "Blowing 1": ["Afful Rosemary(S)","Serwaa Beatrice","Obeng Bright","Krahina Grace","Amofa Abigail","Baafi-Asare Cosmos","Achiaa Juliana","Asamoah Duah Doris","Asare Emmanuel","Boadu Fredrick","Marfo Antoanette",
+      "Agyapong Gifty","Nyarko Gladys Ataa Junior","Zakaria Saani"],
+      "Blowing 2": ["Osei Dickson(S)","Osei Bonsu Samuel","Ibrahim Sakina","Abeile Sagwulu Magnus","Tuffour Freda serwaa","Manu Grace","Anome Frank","Peprah Felicia","Adarkwa Erica Duruwaa","Boateng Martha","Frimpong Jennifer","Yeboah Bernice","Amoah Terry Alexander","Hardin Ayim Jnr"],
+      "Blowing 3": ["Ansere Aborah Ransford(S)","Ampratwum Akwasi","Boateng Bernard Kwaku","Boakye Abigail","Baffour Bismark","Frimpong Millicent Serwaa","Boateng Sarah","Anim Priscilla","Agyei Audrey Elizabeth","Amadu Grace","Sarfo Regina","Marfo Mary","Prempeh Emmanuel"],
+      "Blending and Alcohol 1": ["Mensah Baffour Williams(S)","Opoku Solomon(A.S)","Osei Alexander","Adjei Owusu Seth","Boateng Dereck","Adjei Blessing","Kyerewaa Sandra","Asare Tweneboah Bernard","Gyaw Boateng Moses","Salifu Nasim","Adjei Godfred","Mensah Bonsu Emmanuel","Appiah Augustina"],
+      "Blending and Alcohol 2":["Oppong Boateng(S)","Oppong Christopher(A.S)","Mohammed Ganiyu","Nketiah Godfred","Osei Asibey Benjamin","Anim Mante Emmanuel","Osei Ebenezer","Nti Afoakwa Rabbi","Acheampong Joseph","Manu Gladys","Serwaa Veronica","Opoku Frimpong Anita","Donkor Bright","Asare Kwabena","Doe Angela"],
+      "Drivers":["Laminu Abdul Rahman","Afrifa Akwasi","Ofori Godfred","Dordere Charles","Boateng Samuel","Appiah Joshua","Idun Kofi","Nyanor Akwasi","Nyamekye Kwaku Peter","Ferguson Emmanuel","Mawuli Joseph","Adu Akwasi","Boateng Dennis","Owusu Yaw","Attobrah Evelyn","Asiedu Ayenzu Seth","Yeboah Isaac","Gyedu Seth Nkansah","Antwi Foster"],
+      "Filling Line 1":["Acheampong Evans(S)","Adu Mansah Grace","Mansah Abigail","Pokuaa Lydia Hajiata","Oppong Asante Evans","Adu Luther King Kofi","Adusei Michael","Boadu Christian","Manu Dorothy","Amankwaah Yeboah Frank","Pokuah Ophelia","Owusu Mary","Nkrumah Adjei Benjamin","Yeboah Solomon"],
+      "Filling Line 2":["Osei Emmanuel","Addai Prenperh Benjamin","Sarfo Samuel","Donkor Mabel","Alofa Winnifred","Amankwaah Vera","Konadu Gladys","Donkor Sandra","Tetteh Sarah","Kyei Baffour Carolina","John Jarben"],
+      "Filling Line 3":["Owusu Justice(S)","Yindug Gifty","Antwi-Agyei Daniel","Yawson Frank","Anning Harriet","Nkansah Maxwell","Ampomah Erica","Yeboah Sarah","Opoku Stephen","Pabi Abigail","Abubakari Ibrahim"],
+      "Medicine": ["Agyemang Elizabeth(S)","Bonaa Charlotte(A.S)","Oppong Rosemond","Adams Sadia","Mohammed Fauzia","Agyekum Tabi Winfred","Duku Daina","Ahlidza Regina","Akrugu Agnes","Osei Ruth","Afia Pokuaa Mabel","Addo Mirekuwaa Priscilla","Ammisah Abigail","Adjeibea Florence","Asamoah Gideon","Kessewaa Diana Adepa","Afriyie Lilian","Agyeiwaa Elizabeth","Opoku Priscilla Mensah","Adu Charlotte","Adobea Edith","Asare Harrison","Annobil Georgina","Owusu Ansah Bright"],
+      "Sanitation":["Bannor Christiana(S)","Oppong Estel","Arthur Priscilla","Kusiwaa Sylvia Boadu","Abubakar Sadeeq Rahinatu","Owusu Konadu Victoria","Boatemaa Millicent Owusu","Naa Mantey Evelyn","Yaa Agyeiwaa"],
+      "Kitchen": ["Sarfowaa Cecilia(S)","Frema Hannah(A.S)","Bagu Florence Mawena","Afrakoma Dorothy","Pokua Diana","Pokua Leticia","Adusei Patricia","Ababio Nancy","Essel Ebenezer","Boateng Vivian","Owusu Bempah","Augustine Yeimbe"],
+      "Concentrate": ["Acheampong Ernest(S)","Nyame Abraham(A.S)","Boadu Yeboah Augustine","Asare Clinton","Ibrahim Latifatu","Kumi Rita","Brown Adams"],
+      "Security": ["Ampah Patrick","Donkor Daniel","Obeng Alex","Boakye Ankrah","Osei Linda","Sarpong Alfred","Mohammed Yasimen","Obeng Ruth","Frimpong Ebenezer Akwasi","Ntim Yaw Diskson","Boateng Akuamoah Ohene","Essel Clifford Justice","Owusu Samuel","Arthur Bismark","Frimpong Daniel Kofi",  "Acheampong Frederick","Adu Mensah Stephen","Kwashie Michael Kwaku","Boateng Shadrack Junior"],
+      "General Supervisors and Technicians":["Nyarko Hagar(Packaging)","Amankwah Kingsley(Blending)","Addor Daniel(Engineer)","Appiah Daniel(Operator)","Achiaama Christiana","Addae Smith Collins(Medicine)","Awuah Evans(Electrician)","Arthur Darko James(Plumber)"],
+    };
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const monthLabel = `${year}-${String(month).padStart(2,'0')}`;
+    document.getElementById('monthLabel').textContent = `${monthLabel} (Sundays excluded)`;
+
+    const cardsRoot = document.getElementById('cards');
+
+    const stored = localStorage.getItem('departmentEmployees');
+    let deptMap = departmentEmployees;
+    if (stored) {
+      try {
+        const saved = JSON.parse(stored);
+        if (saved && typeof saved === 'object') {
+          Object.keys(saved).forEach(k => {
+            if (saved[k] && saved[k].length > 0) {
+              deptMap[k] = saved[k];
+            }
+          });
+        }
+      } catch (e) {
+        console.warn('Failed to parse departmentEmployees from localStorage', e);
+      }
+    }
+
+    function storageKey(emp, dept, y, m, d) {
+      return `${emp}_${dept}_${y}_${m}_${d}`;
+    }
+
+    function loadJSON(k) {
+      try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; }
+    }
+
+    function isSunday(y, m, d) { return new Date(y, m-1, d).getDay() === 0; }
+    function getDays(y, m) { return new Date(y, m, 0).getDate(); }
+
+    function color(p) {
+      if (p >= 90) return '#28a745';
+      if (p >= 80) return '#f0ad4e';
+      return '#d9534f';
+    }
+
+    function generateDepartmentReport(dept) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+
+      const emps = deptMap[dept] || [];
+      const empStats = emps.map(name => {
+        let presentCount = 0;
+        validDays.forEach(d => {
+          const data = loadJSON(storageKey(name, dept, year, month, d));
+          if (data && data.present) presentCount++;
+        });
+        const pct = possibleCount ? (presentCount / possibleCount) * 100 : 0;
+        return { name, pct, presentCount };
+      });
+
+      const totalPossible = possibleCount * emps.length;
+      const totalPresent = empStats.reduce((s, e) => s + e.presentCount, 0);
+      const deptAvg = empStats.length ? empStats.reduce((s, e) => s + e.pct, 0) / empStats.length : 0;
+      const absentee = totalPossible ? ((totalPossible - totalPresent) / totalPossible) * 100 : 0;
+
+      const pageWidth = doc.internal.pageSize.width;
+      const margin = 30;
+      const usableWidth = pageWidth - (2 * margin);
+
+      // Header
+      doc.setFontSize(16);
+      doc.text(`${companyName}`, pageWidth/2, 40, { align: 'center' });
+      doc.setFontSize(12);
+      doc.text(`Attendance Report — ${dept}`, pageWidth/2, 60, { align: 'center' });
+
+      doc.setFontSize(10);
+      doc.text(`Month: ${monthLabel}`, margin, 80);
+      doc.text(`Employees: ${emps.length} • Workdays: ${possibleCount}`, margin, 95);
+      doc.text(`Average Attendance: ${deptAvg.toFixed(1)}% • Absenteeism: ${absentee.toFixed(1)}%`, margin, 110);
+
+      // Table data
+      const rows = empStats.map(e => [e.name, String(e.presentCount), `${e.pct.toFixed(1)}%`]);
+
+      doc.autoTable({
+        startY: 130,
+        head: [['Employee', 'Days Present', 'Attendance %']],
+        body: rows,
+        styles: {
+          fontSize: 9,
+          cellPadding: 4,
+          overflow: 'linebreak'
+        },
+        columnStyles: {
+          0: { cellWidth: usableWidth * 0.5 },
+          1: { cellWidth: usableWidth * 0.25, halign: 'center' },
+          2: { cellWidth: usableWidth * 0.25, halign: 'center' }
+        },
+        margin: { left: margin, right: margin },
+        headStyles: { fillColor: [46, 139, 87], textColor: 255 }
+      });
+
+      const fileName = `Attendance_${dept.replace(/\s+/g, '_')}_${year}_${String(month).padStart(2,'0')}.pdf`;
+      doc.save(fileName);
+    }
+
+    const daysInMonth = getDays(year, month);
+    const validDays = Array.from({length: daysInMonth}, (_, i) => i+1).filter(d => !isSunday(year, month, d));
+
+    departments.forEach(dept => {
+      const emps = deptMap[dept] || [];
+      const possibleCount = validDays.length;
+
+      const empStats = emps.map(name => {
+        let presentCount = 0;
+        validDays.forEach(d => {
+          const data = loadJSON(storageKey(name, dept, year, month, d));
+          if (data && data.present) presentCount++;
+        });
+        const pct = possibleCount ? (presentCount / possibleCount) * 100 : 0;
+        return { name, pct, presentCount };
+      });
+
+      const totalPossible = possibleCount * emps.length;
+      const totalPresent = empStats.reduce((s, e) => s + e.presentCount, 0);
+      const deptAvg = empStats.length ? empStats.reduce((s, e) => s + e.pct, 0) / empStats.length : 0;
+      const absentee = totalPossible ? ((totalPossible - totalPresent) / totalPossible) * 100 : 0;
+
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const header = document.createElement('div');
+      header.className = 'card-header';
+      header.innerHTML = `
+        <div><span class="arrow">▸</span> <strong>${dept}</strong></div>
+        <div class="dept-actions">
+          <div class="meta">Avg: ${deptAvg.toFixed(1)}% • Absent: ${absentee.toFixed(1)}%</div>
+          <button class="btn-report" data-dept="${dept}">📄 Report</button>
+        </div>
+      `;
+
+      const content = document.createElement('div');
+      content.className = 'card-content';
+
+      const summary = document.createElement('div');
+      summary.className = 'summary';
+      summary.innerHTML = `Employees: ${emps.length} • Workdays: ${possibleCount} • Total Present: ${totalPresent}`;
+
+      const list = document.createElement('div');
+      list.className = 'emp-list';
+      empStats.sort((a,b) => b.pct - a.pct);
+      empStats.forEach(e => {
+        const row = document.createElement('div');
+        row.className = 'emp';
+        row.innerHTML = `
+          <div>${e.name}</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="progress"><i style="width:${e.pct}%;background:${color(e.pct)}"></i></div>
+            <div style="min-width:40px;text-align:right;">${e.pct.toFixed(0)}%</div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      content.appendChild(summary);
+      content.appendChild(list);
+      card.appendChild(header);
+      card.appendChild(content);
+      cardsRoot.appendChild(card);
+
+      header.addEventListener('click', () => {
+        card.classList.toggle('open');
+      });
+    });
+
+    // Expand/Collapse all
+    const toggleAllBtn = document.getElementById('toggleAllBtn');
+    let allExpanded = false;
+    toggleAllBtn.addEventListener('click', () => {
+      allExpanded = !allExpanded;
+      document.querySelectorAll('.card').forEach(c => {
+        c.classList.toggle('open', allExpanded);
+      });
+      toggleAllBtn.textContent = allExpanded ? 'Collapse All' : 'Expand All';
+    });
+
+    // Department report generation
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('btn-report')) {
+        const dept = e.target.getAttribute('data-dept');
+        generateDepartmentReport(dept);
+      }
+    });
+
+    // Back to attendance page
+    const backBtn = document.getElementById('backHome');
+    if (backBtn) {
+      backBtn.addEventListener('click', () => {
+        // navigate this tab back to the attendance tracker
+        window.location.href = 'index.html';
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

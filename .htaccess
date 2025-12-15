@@ -1,0 +1,5 @@
+# Prefer the public landing page as the directory index
+DirectoryIndex home.php index.php index.html
+
+# Prevent common directory listing (optional)
+Options -Indexes

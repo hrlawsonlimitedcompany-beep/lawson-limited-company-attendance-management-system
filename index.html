@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lawson Ltd. | Attendance Tracker</title>
+  <link rel="stylesheet" href="attan.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+
+    /* Raw times modal */
+    #rawTimesModal {
+      position: fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:9999;
+    }
+    #rawTimesModal .panel {background:#fff;border-radius:8px;max-width:720px;width:94%;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,0.2);}
+    #rawTimesModal .panel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    #rawTimesModal .panel .body{max-height:60vh;overflow:auto;font-size:13px}
+    #rawTimesModal .close{background:#e53e3e;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LAWSON LIMITED COMPANY</h1>
+    <h3>Monthly Attendance Tracker</h3>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar-item">
+      <label for="departmentSelect">Department:</label>
+      <select id="departmentSelect"></select>
+    </div>
+
+    <div class="toolbar-item">
+      <label for="month">Month:</label>
+      <input type="month" id="month" required>
+      <button id="loadMonth">Load</button>
+    </div>
+
+    <div class="toolbar-item">
+      <input type="text" id="filterInput" placeholder="🔍 Search employee...">
+    </div>
+
+    <div class="toolbar-item">
+      <button id="viewDashboard" style="background:#0069d9;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;" onclick="window.open('dashboard.html', '_blank')">
+        📊 View Dashboard
+      </button>
+    </div>
+
+
+  </div>
+
+  <div class="container">
+    <div class="employee-controls">
+      <input type="text" id="employeeInput" placeholder="Enter employee name">
+      <button id="addEmployee" class="add-btn">Add</button>
+      <button id="removeEmployee" class="remove-btn">Remove</button>
+    </div>
+
+    <div class="attendance-table">
+      <table id="attendanceTable">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="action-buttons">
+      <button id="generateReport">💾 Save Attendance</button>
+      <button id="generatePDF">📄 Generate PDF</button>
+      <button id="resetAttendance" class="danger">🧹 Start New Month</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2025 Lawson Limited Company | Designed for easy attendance management</p>
+  </footer>
+
+  <script src="attan.js"></script>
+  <script>
+    // Dashboard button is always enabled now
+  </script>
+
+    <!-- Raw times modal (populated by attan.js) -->
+    <div id="rawTimesModal" role="dialog" aria-hidden="true">
+      <div class="panel">
+        <header>
+          <div id="rawTimesTitle"><strong>Raw Times</strong></div>
+          <div><button class="close" id="rawTimesClose">Close</button></div>
+        </header>
+        <div class="body" id="rawTimesBody"></div>
+      </div>
+    </div>
+</body>
+</html>
